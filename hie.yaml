@@ -1,0 +1,7 @@
+cradle:
+  cabal:
+    - path: "src"
+      component: "lib:functor-algorithms"
+
+    - path: "test"
+      component: "functor-algorithms:test:functor-algorithms-test"

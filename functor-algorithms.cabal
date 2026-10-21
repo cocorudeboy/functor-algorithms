@@ -1,0 +1,72 @@
+cabal-version:      2.4
+name:               functor-algorithms
+version:            0.1.0.0
+synopsis:
+    Computer science algorithms implemented using functor algebras.
+
+-- A longer description of the package.
+-- description:
+homepage:
+
+-- A URL where users can report bugs.
+-- bug-reports:
+license:            NONE
+author:             Conor Quinn
+maintainer:         conor.ryan.quinn@gmail.com
+
+-- A copyright notice.
+-- copyright:
+-- category:
+extra-source-files: CHANGELOG.md
+
+library
+    exposed-modules:
+        Poison.Algorithms.ATreeFSet
+        Poison.Algorithms.ATreeFMap
+        Poison.Algorithms.ATreeFUtils
+        Poison.Algorithms.BFS
+        Poison.Algorithms.BubbleSort
+        Poison.Algorithms.DFS
+        Poison.Algorithms.DecreaseAndConquer
+        Poison.Algorithms.DynamicProgramming
+        Poison.Algorithms.HelperMethodRecursion
+        Poison.Algorithms.FrequencyCount
+        Poison.Algorithms.InsertionSort
+        Poison.Algorithms.Memo
+        Poison.Algorithms.MergeSort
+        Poison.Algorithms.QuickSort
+        Poison.Algorithms.RedBlackTreeFMap
+        Poison.Algorithms.RedBlackTreeFSet
+        Poison.Algorithms.RedBlackTreeFUtils
+        Poison.Algorithms.DevUtils
+        Poison.Algorithms.Utils
+        Poison.DataStructures.ATreeF
+        Poison.DataStructures.BranchBTreeF
+        Poison.DataStructures.BranchRoseTreeF
+        Poison.DataStructures.Fix
+        Poison.DataStructures.ConcatTreeInterim
+        Poison.DataStructures.UnionTreeInterim
+        Poison.DataStructures.ListF
+        Poison.DataStructures.LeafBTreeF
+        Poison.DataStructures.OneTwoDigit
+        Poison.DataStructures.RedBlackTreeF
+
+    -- Modules included in this library but not exported.
+    -- other-modules:
+
+    -- LANGUAGE extensions used by modules in this package.
+    -- other-extensions:
+    build-depends:    base ^>=4.16.3.0,
+                      memoize
+    hs-source-dirs:   src
+    default-language: Haskell2010
+
+test-suite functor-algorithms-test
+    default-language: Haskell2010
+    type:             exitcode-stdio-1.0
+    hs-source-dirs:   test
+    main-is:          LibTests.hs
+    build-depends:    base ^>=4.16.3.0,
+                      functor-algorithms,
+                      tasty,
+                      tasty-hunit
