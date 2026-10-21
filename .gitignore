@@ -1,2 +1,17 @@
+# Haskell
 result/
 dist-newstyle/
+.stack-work/
+*.hi
+*.o
+*.hie
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
