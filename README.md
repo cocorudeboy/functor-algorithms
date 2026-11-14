@@ -15,6 +15,7 @@ This project explores the implementation of classic data structures and algorith
     - `RedBlackTreeF` (Red-Black Trees)
     - `BranchBTreeF` & `LeafBTreeF`
     - `BranchRoseTreeF`
+    - `LeftistHeapF` (Leftist Min Heaps)
 - **Lists**: `ListF` functor.
 
 ### Algorithms (`Poison.Algorithms`)
@@ -23,6 +24,8 @@ This project explores the implementation of classic data structures and algorith
     - MergeSort
     - BubbleSort
     - InsertionSort
+- **Priority Queues**:
+    - LeftistHeap (merge-based min heap)
 - **Graph Theory**:
     - Breadth-First Search (BFS)
     - Depth-First Search (DFS)

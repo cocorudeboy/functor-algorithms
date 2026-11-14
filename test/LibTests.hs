@@ -5,6 +5,7 @@ import DecreaseAndConquerTests
 import DynamicProgrammingTests
 import FrequencyCountTests
 import HelperMethodRecursionTests
+import LeftistHeapTests
 import SortTests
 import DFSTests
 import RBBalanceTests
@@ -17,7 +18,7 @@ main :: IO ()
 main = defaultMain unitTests
 
 unitTests :: TestTree
-unitTests = testGroup "Unit Tests" [bfsTests, frequencyCountTests, rbTreeTests, sortTests, dfsTests, decreaseAndConquerTests, helperMethodRecursionTests, dynamicProgrammingTests]
+unitTests = testGroup "Unit Tests" [bfsTests, frequencyCountTests, rbTreeTests, sortTests, dfsTests, decreaseAndConquerTests, helperMethodRecursionTests, dynamicProgrammingTests, heapTests]
 
 bfsTests :: TestTree
 bfsTests = testGroup "BFS Tests" [levelOrderBranchBTreeAsExpected, levelOrderBranchRoseTreeAsExpected, levelOrderBranchRoseTreeWithLeavesAsExpected]

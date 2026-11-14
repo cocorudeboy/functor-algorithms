@@ -32,6 +32,7 @@ library
         Poison.Algorithms.HelperMethodRecursion
         Poison.Algorithms.FrequencyCount
         Poison.Algorithms.InsertionSort
+        Poison.Algorithms.LeftistHeap
         Poison.Algorithms.Memo
         Poison.Algorithms.MergeSort
         Poison.Algorithms.QuickSort
@@ -48,6 +49,7 @@ library
         Poison.DataStructures.UnionTreeInterim
         Poison.DataStructures.ListF
         Poison.DataStructures.LeafBTreeF
+        Poison.DataStructures.LeftistHeapF
         Poison.DataStructures.OneTwoDigit
         Poison.DataStructures.RedBlackTreeF
 
