@@ -1,3 +1,5 @@
+{-# LANGUAGE DeriveFunctor #-}
+
 module Poison.DataStructures.LeftistHeapF where
 
 import Poison.DataStructures.Fix
@@ -8,12 +10,8 @@ import Poison.DataStructures.Fix
  - Build heaps with heapNode and the operations in Poison.Algorithms.LeftistHeap
  - rather than In so that the rank and child ordering remain correct.
  -}
-data LeftistHeapF a r = EmptyHeapF | HeapNodeF Int a r r deriving (Eq, Show)
+data LeftistHeapF a r = EmptyHeapF | HeapNodeF a Int Bool r r deriving (Eq, Show, Functor)
 
-instance Functor (LeftistHeapF a) where
-        fmap _ EmptyHeapF = EmptyHeapF
-        fmap f (HeapNodeF rank value left right) =
-                HeapNodeF rank value (f left) (f right)
 
 type LeftistHeap' a = Fix (LeftistHeapF a)
 
@@ -22,7 +20,7 @@ emptyHeap = In EmptyHeapF
 
 heapRank :: LeftistHeap' a -> Int
 heapRank (In EmptyHeapF) = 0
-heapRank (In (HeapNodeF rank _ _ _)) = rank
+heapRank (In (HeapNodeF _ rank _ _ _)) = rank
 
 singletonHeap :: a -> LeftistHeap' a
 singletonHeap value = heapNode value emptyHeap emptyHeap
@@ -30,6 +28,6 @@ singletonHeap value = heapNode value emptyHeap emptyHeap
 heapNode :: a -> LeftistHeap' a -> LeftistHeap' a -> LeftistHeap' a
 heapNode value left right
         | heapRank left >= heapRank right =
-                In (HeapNodeF (heapRank right + 1) value left right)
+                In (HeapNodeF value (heapRank right + 1) False left right)
         | otherwise =
-                In (HeapNodeF (heapRank left + 1) value right left)
+                In (HeapNodeF value (heapRank left + 1) False right left)

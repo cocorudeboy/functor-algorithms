@@ -17,6 +17,11 @@ heapTests = testGroup "Leftist heap tests"
         , insertOrderDoesNotChangeOutput
         , duplicatesAreRetained
         , mergingPreservesAllElements
+        , mergeSwapsChildrenAndRepairsRanks
+        , publicHeapsClearReuseFlags
+        , reusedSubtreeIsNotFolded
+        , mergeWithEmptyReusesOtherHeap
+        , insertingNewMinimumReusesOldHeap
         , emptyHeapIsMergeIdentity
         , popAfterMergePreservesOriginalHeap
         , heapSortProducesSortedList
@@ -59,6 +64,56 @@ mergingPreservesAllElements = testCase "merge retains elements and invariants" $
             merged = mergeHeaps left right
         assertEqual [] [1, 1, 2, 3, 6, 7, 8, 9] (drainHeap merged)
         assertBool "merged heap satisfies heap invariants" (validHeap merged)
+
+mergeSwapsChildrenAndRepairsRanks :: TestTree
+mergeSwapsChildrenAndRepairsRanks =
+        testCase "merge reranks new nodes without changing reused heaps" $ do
+                let left = heapNode 1 (singletonHeap 5) (singletonHeap 8)
+                    right = heapNode 2 (singletonHeap 4) (singletonHeap 7)
+                    seven = heapNode 7 (singletonHeap 8) emptyHeap
+                    two = heapNode 2 (singletonHeap 4) seven
+                    expected = heapNode 1 two (singletonHeap 5)
+                    merged = mergeHeaps left right
+                assertEqual [] expected merged
+                assertEqual [] [1, 2, 4, 5, 7, 8] (drainHeap merged)
+                assertBool "swapped merge satisfies heap invariants" (validHeap merged)
+
+publicHeapsClearReuseFlags :: TestTree
+publicHeapsClearReuseFlags =
+        testCase "merge clears temporary reuse flags" $ do
+                let left = insertValues [8, 1, 6, 3]
+                    right = insertValues [7, 2, 9, 1]
+                assertBool "inserted heap has no reuse flags" (noReuseFlags left)
+                assertBool "merged heap has no reuse flags" (noReuseFlags (mergeHeaps left right))
+                case popMin (mergeHeaps left right) of
+                        Nothing -> assertFailure "nonempty heap did not pop"
+                        Just (_, remaining) ->
+                                assertBool "popped heap has no reuse flags" (noReuseFlags remaining)
+
+reusedSubtreeIsNotFolded :: TestTree
+reusedSubtreeIsNotFolded =
+        testCase "para does not evaluate beneath a reused subtree" $
+                case para mergeHeapAlg (In (HeapNodeF 7 1 True undefined undefined)) of
+                        In (HeapNodeF 7 1 False _ _) -> return ()
+                        _ -> assertFailure "reuse flag was not cleared"
+
+mergeWithEmptyReusesOtherHeap :: TestTree
+mergeWithEmptyReusesOtherHeap =
+        testCase "merging with an empty heap reuses the other heap without folding it" $ do
+                let heap = In (HeapNodeF 7 1 False undefined undefined) :: LeftistHeap' Int
+                case mergeHeaps emptyHeap heap of
+                        In (HeapNodeF 7 1 False _ _) -> return ()
+                        _ -> assertFailure "left-empty merge did not reuse the other heap"
+                case mergeHeaps heap emptyHeap of
+                        In (HeapNodeF 7 1 False _ _) -> return ()
+                        _ -> assertFailure "right-empty merge did not reuse the other heap"
+
+insertingNewMinimumReusesOldHeap :: TestTree
+insertingNewMinimumReusesOldHeap =
+        testCase "inserting a new minimum reuses the old heap" $
+                case insertHeap 0 (In (HeapNodeF 5 1 False undefined undefined) :: LeftistHeap' Int) of
+                        In (HeapNodeF 0 1 False (In (HeapNodeF 5 1 False _ _)) (In EmptyHeapF)) -> return ()
+                        _ -> assertFailure "old heap was not reused under the new minimum"
 
 emptyHeapIsMergeIdentity :: TestTree
 emptyHeapIsMergeIdentity = testCase "merging empty heaps returns the other heap" $ do
@@ -112,7 +167,7 @@ drainHeap heap = case popMin heap of
 
 validHeap :: Ord a => LeftistHeap' a -> Bool
 validHeap (In EmptyHeapF) = True
-validHeap (In (HeapNodeF rank value left right)) =
+validHeap (In (HeapNodeF value rank _ left right)) =
         rank == heapRank right + 1
                 && heapRank left >= heapRank right
                 && validHeap left
@@ -120,6 +175,11 @@ validHeap (In (HeapNodeF rank value left right)) =
                 && childAtLeast value left
                 && childAtLeast value right
 
+noReuseFlags :: LeftistHeap' a -> Bool
+noReuseFlags (In EmptyHeapF) = True
+noReuseFlags (In (HeapNodeF _ _ reused left right)) =
+        not reused && noReuseFlags left && noReuseFlags right
+
 childAtLeast :: Ord a => a -> LeftistHeap' a -> Bool
 childAtLeast _ (In EmptyHeapF) = True
-childAtLeast value (In (HeapNodeF _ childValue _ _)) = value <= childValue
+childAtLeast value (In (HeapNodeF childValue _ _ _ _)) = value <= childValue

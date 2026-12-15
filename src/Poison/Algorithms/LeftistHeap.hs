@@ -4,57 +4,69 @@ import Poison.DataStructures.Fix
 import Poison.DataStructures.LeftistHeapF
 import Poison.DataStructures.ListF
 
-{- Merge two leftist heaps by reusing unchanged subtrees and following only
- - their right spines. A Left child is already complete; a Right child still
- - needs to be merged. mergeApo gives the algebra both the original children
- - and the recursively completed children so it can calculate each new rank
- - without traversing unchanged subtrees.
+{- A True node marks a reused subtree during a merge. para returns its original
+ - children without forcing their recursive folds. False nodes are newly built
+ - by the merge and need their ranks repaired. Public heaps contain only False
+ - nodes, so the flag does not affect their meaning.
  -}
 mergeHeaps :: Ord a => LeftistHeap' a -> LeftistHeap' a -> LeftistHeap' a
-mergeHeaps left right = mergeApo mergeHeapCoAlg mergeHeapAlg (left, right)
+mergeHeaps left right =
+        para mergeHeapAlg (apo buildMergeCoAlg (left, right))
 
-mergeHeapCoAlg :: Ord a => RCoalgebra (LeftistHeapF a) (LeftistHeap' a, LeftistHeap' a)
-mergeHeapCoAlg (In EmptyHeapF, heap) = fmap Left (out heap)
-mergeHeapCoAlg (heap, In EmptyHeapF) = fmap Left (out heap)
-mergeHeapCoAlg
-        ( In (HeapNodeF _ leftValue leftLeft leftRight)
-        , rightHeap@(In (HeapNodeF _ rightValue _ _))
-        )
-        | leftValue <= rightValue =
-                HeapNodeF 0 leftValue
-                        (Left leftLeft)
-                        (Right (leftRight, rightHeap))
-mergeHeapCoAlg
-        ( leftHeap@(In (HeapNodeF _ _ _ _))
-        , In (HeapNodeF _ rightValue rightLeft rightRight)
+buildMergeCoAlg :: Ord a => RCoalgebra (LeftistHeapF a) (LeftistHeap' a, LeftistHeap' a)
+buildMergeCoAlg (In EmptyHeapF, In EmptyHeapF) = EmptyHeapF
+buildMergeCoAlg (In EmptyHeapF, In (HeapNodeF value rank _ leftChild rightChild)) =
+        HeapNodeF value rank True (Left leftChild) (Left rightChild)
+buildMergeCoAlg (In (HeapNodeF value rank _ leftChild rightChild), In EmptyHeapF) =
+        HeapNodeF value rank True (Left leftChild) (Left rightChild)
+buildMergeCoAlg
+        ( leftHeap@(In (HeapNodeF leftValue _ _ leftLeft leftRight))
+        , rightHeap@(In (HeapNodeF rightValue _ _ rightLeft rightRight))
         ) =
-                HeapNodeF 0 rightValue
-                        (Left rightLeft)
-                        (Right (rightRight, leftHeap))
+        case compare leftValue rightValue of
+                GT ->
+                        HeapNodeF rightValue 0 False
+                                (Left (case rightLeft of
+                                        In EmptyHeapF -> emptyHeap
+                                        In (HeapNodeF value rank _ left right) ->
+                                                In (HeapNodeF value rank True left right)))
+                                (Right (rightRight, leftHeap))
+                _ ->
+                        HeapNodeF leftValue 0 False
+                                (Left (case leftLeft of
+                                        In EmptyHeapF -> emptyHeap
+                                        In (HeapNodeF value rank _ left right) ->
+                                                In (HeapNodeF value rank True left right)))
+                                (Right (leftRight, rightHeap))
 
 mergeHeapAlg :: RAlgebra (LeftistHeapF a) (LeftistHeap' a)
 mergeHeapAlg EmptyHeapF = emptyHeap
-mergeHeapAlg (HeapNodeF _ value (originalLeft, _) (_, mergedRight)) =
-        heapNode value originalLeft mergedRight
-
-mergeApo :: RCoalgebra (LeftistHeapF a) b
-         -> RAlgebra (LeftistHeapF a) (LeftistHeap' a) -> b -> LeftistHeap' a
-mergeApo rCoalg rAlg = go
-        where go seed = rAlg (fmap combine (rCoalg seed))
-              combine (Left tree) = (tree, tree)
-              combine (Right seed) = (merged, merged)
-                      where merged = go seed
+mergeHeapAlg (HeapNodeF value rank True (originalLeft, _) (originalRight, _)) =
+        In (HeapNodeF value rank False originalLeft originalRight)
+mergeHeapAlg (HeapNodeF value _ False (_, left) (_, right)) =
+        case (left, right) of
+                (In EmptyHeapF, In EmptyHeapF) ->
+                        In (HeapNodeF value 1 False left right)
+                (In EmptyHeapF, In (HeapNodeF _ _ _ _ _)) ->
+                        In (HeapNodeF value 1 False right left)
+                (In (HeapNodeF _ _ _ _ _), In EmptyHeapF) ->
+                        In (HeapNodeF value 1 False left right)
+                (In (HeapNodeF _ leftRank _ _ _), In (HeapNodeF _ rightRank _ _ _))
+                        | leftRank >= rightRank ->
+                                In (HeapNodeF value (rightRank + 1) False left right)
+                        | otherwise ->
+                                In (HeapNodeF value (leftRank + 1) False right left)
 
 insertHeap :: Ord a => a -> LeftistHeap' a -> LeftistHeap' a
 insertHeap value = mergeHeaps (singletonHeap value)
 
 peekMin :: LeftistHeap' a -> Maybe a
 peekMin (In EmptyHeapF) = Nothing
-peekMin (In (HeapNodeF _ value _ _)) = Just value
+peekMin (In (HeapNodeF value _ _ _ _)) = Just value
 
 popMin :: Ord a => LeftistHeap' a -> Maybe (a, LeftistHeap' a)
 popMin (In EmptyHeapF) = Nothing
-popMin (In (HeapNodeF _ value left right)) =
+popMin (In (HeapNodeF value _ _ left right)) =
         Just (value, mergeHeaps left right)
 
 heapFromList :: Ord a => ListF' a -> LeftistHeap' a
@@ -69,7 +81,7 @@ heapToList = apo heapToListCoAlg
 
 heapToListCoAlg :: Ord a => RCoalgebra (ListF a) (LeftistHeap' a)
 heapToListCoAlg (In EmptyHeapF) = NilF
-heapToListCoAlg (In (HeapNodeF _ value left right)) =
+heapToListCoAlg (In (HeapNodeF value _ _ left right)) =
         ConsF value (Right (mergeHeaps left right))
 
 heapSort :: Ord a => ListF' a -> ListF' a
